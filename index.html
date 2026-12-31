@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>مهامي</title>
-<meta name="description" content="مهامي: موقع مجاني لمتابعة المهام والددلاينات. كارد وباي تشارت لكل مهمة، وتشيك يومي أو أسبوعي يوضح لك وين وصلت.">
+<meta name="description" content="مهامي: موقع مجاني لمتابعة المهام ومراجعة تطورك. كارد وباي تشارت لكل مهمة، وتشيك يومي أو أسبوعي يوضح لك وين وصلت.">
 <meta property="og:title" content="مهامي: وين وصلت في مهامك؟">
-<meta property="og:description" content="تابع مهامك وددلايناتك بتشيك يومي وتشارت لكل مهمة.">
+<meta property="og:description" content="تابع مهامك وراجع تطورك بتشيك يومي وتشارت لكل مهمة.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%237f9b7d'/%3E%3Cpath d='M8 17l5 5 11-12' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Markazi+Text:wght@500;600&display=swap">
 <style>
@@ -253,7 +253,7 @@ function render(){
   $('share').hidden=!tasks.some(t=>!t.arch);drawToday();drawList();drawRoad();drawDash();
   if(id&&k)document.querySelector(`.row[data-id="${CSS.escape(id)}"] [data-k=${k}]${dd?`[data-d="${dd}"]`:''}`)?.focus({preventScroll:true});else if(fk)document.querySelector(`[data-f=${fk}]`)?.focus();
   if(ready){const open=tasks.filter(t=>st(t)!=='done'),l=open.filter(late).length;
-    $('sum').textContent=!tasks.length?'مهامك وددلايناتك في مكان واحد':!open.length?'خلصت كل مهامك':'باقي لك '+nTasks(open.length)+(l?'، منها '+(l===1?'وحدة متأخرة':l===2?'ثنتين متأخرة':l+' متأخرة'):'')}
+    $('sum').textContent=!tasks.length?'تابع مهامك وراجع تطورك':!open.length?'خلصت كل مهامك':'باقي لك '+nTasks(open.length)+(l?'، منها '+(l===1?'وحدة متأخرة':l===2?'ثنتين متأخرة':l+' متأخرة'):'')}
 }
 /* form */
 const F=['title','mode','start','due','cat','pri','steps','time','rep','size','off','memo'];
