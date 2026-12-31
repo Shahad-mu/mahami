@@ -115,9 +115,9 @@ form small{color:var(--mute);font-weight:400;font-size:14px}
 <dialog id="dlg" aria-labelledby="dt"><form id="form" autocomplete="off">
   <h2 id="dt">مهمة جديدة</h2>
   <label class="f">المهمة<input id="f-title" required maxlength="200"></label>
-  <label class="f">متابعة التقدم<select id="f-mode"><option value="days">تشيك لكل يوم من البداية إلى الددلاين</option><option value="week">تشيك مرة كل أسبوع</option><option value="bar">شريط نسبة أحركه بنفسي</option></select></label>
+  <label class="f">متابعة التقدم<select id="f-mode"><option value="days">تشيك لكل يوم من البداية إلى تاريخ الانتهاء</option><option value="week">تشيك مرة كل أسبوع</option><option value="bar">شريط نسبة أحركه بنفسي</option></select></label>
   <label id="l-start">البداية<input id="f-start" type="date"></label>
-  <label>الددلاين<input id="f-due" type="date"></label>
+  <label>تاريخ الانتهاء<input id="f-due" type="date"></label>
   <label>التصنيف<input id="f-cat" list="cats" maxlength="40" placeholder="مثل: دراسة، عمل"><datalist id="cats"></datalist></label>
   <label>الأولوية<select id="f-pri"><option value="3">عالية</option><option value="2" selected>متوسطة</option><option value="1">منخفضة</option></select></label>
   <label class="f">خطوات المهمة (اختياري)<textarea id="f-steps" rows="3" maxlength="4000" placeholder="اكتب كل خطوة في سطر"></textarea><small>إذا كتبت خطوات، تنحسب النسبة منها بدل الأيام.</small></label>
@@ -165,7 +165,7 @@ const missed=t=>{return st(t)==='done'?[]:span(t).filter(x=>over(t,x)&&!t.days.i
 const calc=t=>{if(t.steps.length)return share(t.steps.filter(x=>x.d).length,t.steps.length);const w=span(t);return w.length?share(t.days.filter(x=>w.includes(x)).length,w.length):t.prog};
 const pace=t=>{if(st(t)==='done')return null;const w=work(t),n=iso(day0());if(!w.length)return null;const lo=share(w.filter(x=>over(t,x)).length,w.length),hi=w[0]<=n?share(w.filter(x=>x<=n).length,w.length):0;
   if(w[0]>n)return{hi,s:'تبدأ '+fmt(parse(w[0]),{day:'numeric',month:'long'})};
-  if(late(t))return{hi:100,bad:1,s:'فات الددلاين'};
+  if(late(t))return{hi:100,bad:1,s:'فات تاريخ الانتهاء'};
   if(t.prog<lo){const m=missed(t).length;return{hi,bad:1,s:!t.steps.length&&m?'متأخر ب'+nPart(t,m).replace(/^(\d)/,'ـ$1'):'متأخر عن الخطة بـ'+(lo-t.prog)+'%'}}
   return{hi,s:t.prog>hi?'متقدم على الخطة':'على الخطة'}};
 const share=(k,n)=>k>=n?100:Math.min(99,Math.round(k/n*100));
@@ -194,9 +194,9 @@ const setAll=(t,on)=>{const was={days:t.days,steps:t.steps,prog:t.prog},w=span(t
   if(parts&&!(on&&t.rep))toast(on?'خلصت المهمة كاملة':'انمسح التشيك من المهمة',()=>{const c=cur(t.id);if(c)save(c,was)})};
 /* move the missed days to after the deadline */
 const makeUp=t=>{const m=missed(t);if(!m.length)return;const was={due:t.due,skip:t.skip},off=t.off;let d=parse(t.due),k=m.length;if(t.mode==='week'){d=plus(d,7*k);k=0}while(k){d=plus(d,1);if(!off.includes(d.getDay()))k--}
-  save(t,{due:iso(d),skip:[...t.skip,...m]});toast('صار الددلاين '+fmt(d,{weekday:'long',day:'numeric',month:'long'}),()=>{const c=cur(t.id);if(c)save(c,was)})};
+  save(t,{due:iso(d),skip:[...t.skip,...m]});toast('صار تاريخ الانتهاء '+fmt(d,{weekday:'long',day:'numeric',month:'long'}),()=>{const c=cur(t.id);if(c)save(c,was)})};
 const calUrl=t=>{const d=parse(t.due),z=x=>iso(x).replace(/-/g,'');let a=z(d),b=z(plus(d,1));if(t.time){const e=end(t),f=new Date(+e+36e5),h=x=>z(x)+'T'+String(x.getHours()).padStart(2,'0')+String(x.getMinutes()).padStart(2,'0')+'00';a=h(e);b=h(f)}
-  return 'https://calendar.google.com/calendar/render?'+new URLSearchParams({action:'TEMPLATE',text:'ددلاين: '+t.title,dates:a+'/'+b,ctz:Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Riyadh'})};
+  return 'https://calendar.google.com/calendar/render?'+new URLSearchParams({action:'TEMPLATE',text:'تاريخ انتهاء: '+t.title,dates:a+'/'+b,ctz:Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Riyadh'})};
 function toast(m,undo){$('toast').firstElementChild.textContent=m;$('toast').lastElementChild.hidden=!undo;undoFn=undo;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,7000)}
 $('toast').lastElementChild.onclick=()=>{undoFn?.();$('toast').hidden=true};
 
@@ -207,22 +207,22 @@ const donut=t=>{const p=t.prog,L=2*Math.PI*76,arc=(p,l,v,from)=>p?`<circle cx="1
   const h=pace(t)?.hi;return `<svg viewBox="0 0 200 200" role="img" aria-label="أنجزت ${p}%${h?'، والمفروض '+h+'%':''}"><g transform="rotate(-90 100 100)">${arc(p,'أنجزت','var(--c)',0)}${arc(100-p,'باقي','color-mix(in srgb,var(--c) 24%,var(--card))',p)}${h?`<line x1="153" x2="199" y1="100" y2="100" stroke="var(--ink)" stroke-width="4" transform="rotate(${h*3.6} 100 100)"><title>المفروض: ${h}%</title></line>`:''}</g><text x="100" y="114" class="big" font-size="${p===100?38:46}">${p}%</text></svg>`};
 const dayBtn=(t,x,many)=>{const d=parse(x),wk=t.mode==='week',now=isNow(t,x),miss=over(t,x)&&!t.days.includes(x)&&st(t)!=='done',w=now?(wk?'هالأسبوع، من':'اليوم'):wk?'أسبوع':fmt(d,{weekday:'long'}),m=d.getDate()+'/'+(d.getMonth()+1);return `<button data-k="day" data-d="${x}" class="${now?'now':miss?'miss':''}" aria-pressed="${t.days.includes(x)}" ${many?`aria-label="${w} ${m}" title="${w} ${m}"`:''}>${many?`<i>${d.getDate()}</i>`:`${TICK}<span>${w} ${m}${miss?'، فاتك':''}</span>`}</button>`};
 const row=(t,i)=>{const d=st(t)==='done',ds=span(t),many=ds.length>(t.mode==='week'?8:5),name=esc(t.title),pc=pace(t),ms=missed(t).length;
-  return `<article class="row paper ${t.hue}" data-id="${esc(t.id)}"><div class="hd"><div class="no big">${i+1}</div><div><h2 class="name">${name}</h2><div class="meta">${[t.due?`<span class="${late(t)?'r':''}">${esc(when(t))}</span>`:'بدون ددلاين',esc(t.cat),t.pri===3?'<b>أولوية عالية</b>':'',REP[t.rep]||''].filter(Boolean).join('، ')}</div></div></div>
+  return `<article class="row paper ${t.hue}" data-id="${esc(t.id)}"><div class="hd"><div class="no big">${i+1}</div><div><h2 class="name">${name}</h2><div class="meta">${[t.due?`<span class="${late(t)?'r':''}">${esc(when(t))}</span>`:'بدون تاريخ انتهاء',esc(t.cat),t.pri===3?'<b>أولوية عالية</b>':'',REP[t.rep]||''].filter(Boolean).join('، ')}</div></div></div>
   ${donut(t)}${pc?`<div class="pace"><b class="${pc.bad?'r':''}">${pc.s}</b>${pc.hi?`المفروض بنهاية ${t.mode==='week'?'الأسبوع':'اليوم'} ${pc.hi}%`:''}</div>`:''}${t.memo?`<div class="memo">${esc(t.memo)}</div>`:''}
   ${t.steps.length?`${ds.length?'<div class="sub">الخطوات</div>':''}<div class="days">${t.steps.map((x,j)=>`<button data-k="step" data-d="${j}" aria-pressed="${!!x.d}">${TICK}<span style="overflow-wrap:anywhere">${esc(x.t)}</span></button>`).join('')}</div>${ds.length?`<div class="sub">${t.mode==='week'?'الأسابيع':'أيام الشغل'}</div>`:''}`:''}
   ${ds.length?`<div class="days ${many?'many':''}">${ds.map(x=>dayBtn(t,x,many)).join('')}</div>`:t.steps.length?'':`<div class="slide"><input type="range" data-k="prog" min="0" max="100" step="10" value="${t.prog}" style="--p:${t.prog}%" aria-label="نسبة الإنجاز: ${name}"><output>${t.prog}%</output></div>`}
-  ${ms?`<button class="fix" data-k="fix">عوّض ${nPart(t,ms)} ومدّد الددلاين</button>`:''}
+  ${ms?`<button class="fix" data-k="fix">عوّض ${nPart(t,ms)} ومدّد تاريخ الانتهاء</button>`:''}
   <div class="links">${t.due&&!d?`<a href="${esc(calUrl(t))}" target="_blank" rel="noopener">أضفها لتقويم Google</a>`:''}${d?`<button data-k="arch">${t.arch?'رجّعها من الأرشيف':'أرشفة'}</button>`:''}</div>
   <div class="ft"><span>التقدم</span><span class="dots" aria-hidden="true">${[20,40,60,80,100].map(x=>`<u class="${t.prog>=x-10&&(x<100||d)?'on':''}"></u>`).join('')}</span><button class="edit" data-k="edit" aria-label="تعديل: ${name}">تعديل</button><button class="tick" data-k="tick" aria-pressed="${d}" aria-label="إنجاز المهمة كاملة: ${name}" title="إنجاز المهمة كاملة">${TICK}</button></div></article>`};
 function drawToday(){const o=tasks.filter(t=>st(t)!=='done').sort(order),L=[];
-  for(const t of o){const g=t.due?diff(parse(t.due)):99,x=span(t).some(k=>isNow(t,k)&&!t.days.includes(k));if(late(t))L.push(['r','فات ددلاينها',t]);else if(g===0)L.push(['r','تنتهي اليوم',t]);else if(g===1)L.push(['r','تنتهي بكرة',t]);else if(x)L.push(['',t.mode==='week'?'تشيك هالأسبوع':'تشيك اليوم',t])}
+  for(const t of o){const g=t.due?diff(parse(t.due)):99,x=span(t).some(k=>isNow(t,k)&&!t.days.includes(k));if(late(t))L.push(['r','فات وقتها',t]);else if(g===0)L.push(['r','تنتهي اليوم',t]);else if(g===1)L.push(['r','تنتهي بكرة',t]);else if(x)L.push(['',t.mode==='week'?'تشيك هالأسبوع':'تشيك اليوم',t])}
   $('today').hidden=!L.length;$('today').innerHTML=`<h2>المطلوب اليوم</h2><ul>${L.map(([c,l,t])=>`<li><b>${esc(t.title)}</b>، <span class="${c}">${l}</span></li>`).join('')}</ul>`}
-const summary=()=>{const a=tasks.filter(t=>!t.arch).sort((x,y)=>(st(x)==='done')-(st(y)==='done')||order(x,y));return 'تقدمي في مهامي، '+fmt(new Date(),{day:'numeric',month:'long'})+'\nالمتوسط: '+avg(a)+'%\n\n'+a.map(t=>`- ${t.title}: ${t.prog}%${st(t)==='done'?' (منجزة)':[t.due?(late(t)?'':'الددلاين ')+when(t):'',pace(t)?.s].filter(Boolean).map(x=>'، '+x).join('')}`).join('\n')};
+const summary=()=>{const a=tasks.filter(t=>!t.arch).sort((x,y)=>(st(x)==='done')-(st(y)==='done')||order(x,y));return 'تقدمي في مهامي، '+fmt(new Date(),{day:'numeric',month:'long'})+'\nالمتوسط: '+avg(a)+'%\n\n'+a.map(t=>`- ${t.title}: ${t.prog}%${st(t)==='done'?' (منجزة)':[t.due?(late(t)?'':'')+when(t):'',pace(t)?.s].filter(Boolean).map(x=>'، '+x).join('')}`).join('\n')};
 $('share').onclick=async()=>{try{await navigator.clipboard.writeText(summary());toast('انتسخ الملخص، الصقه في أي محادثة')}catch{toast('المتصفح منع النسخ. جرّب من متصفح ثاني')}};
 $('arch').onclick=()=>{const a=tasks.filter(t=>!t.arch&&st(t)==='done').map(t=>t.id);a.forEach(i=>patch(i,{arch:true}));toast('انتقلت المنجزة للأرشيف',()=>a.forEach(i=>patch(i,{arch:false})))};
 function drawList(){
   $('listui').hidden=!tasks.length;
-  if(!tasks.length){$('list').innerHTML=ready?'<div class="empty paper sage"><h2>أضف أول مهمة لك</h2><p>اكتب المهمة وحدد الددلاين، وبعدها سوّ تشيك على كل يوم تخلصه.</p><button class="btn main" data-k="new">إضافة مهمة</button></div>':'';return}
+  if(!tasks.length){$('list').innerHTML=ready?'<div class="empty paper sage"><h2>أضف أول مهمة لك</h2><p>اكتب المهمة وحدد تاريخ الانتهاء، وبعدها سوّ تشيك على كل يوم تخلصه.</p><button class="btn main" data-k="new">إضافة مهمة</button></div>':'';return}
   const cats=[...new Set(tasks.map(t=>t.cat).filter(Boolean))].sort(),cur=$('cat').value;
   $('cat').innerHTML='<option value="">كل التصنيفات</option>'+cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');$('cat').value=cats.includes(cur)?cur:'';
   $('cats').innerHTML=cats.map(c=>`<option value="${esc(c)}">`).join('');
@@ -260,7 +260,7 @@ const F=['title','mode','start','due','cat','pri','steps','time','rep','size','o
 const wkUI=()=>{const o=$('f-off').value.split(',');$('wk').innerHTML=WK.map((w,i)=>`<button type="button" data-w="${i}" aria-pressed="${o.includes(String(i))}">${w}</button>`).join('')};
 $('wk').onclick=e=>{const b=e.target.closest('button');if(!b)return;const o=new Set($('f-off').value.split(',').filter(Boolean)),w=b.dataset.w;o.has(w)?o.delete(w):o.add(w);$('f-off').value=[...o].join(',');wkUI();$('wk').querySelector(`[data-w="${w}"]`).focus()};
 const toField=(t,k)=>k==='steps'?t.steps.map(x=>x.t).join('\n'):k==='off'?t.off.join(','):t[k];
-const okDue=()=>$('f-due').setCustomValidity($('f-rep').value&&!$('f-due').value?'المهمة المتكررة تحتاج ددلاين':$('f-due').value&&$('f-start').value>$('f-due').value?'الددلاين لازم يكون بعد البداية':'');
+const okDue=()=>$('f-due').setCustomValidity($('f-rep').value&&!$('f-due').value?'المهمة المتكررة تحتاج تاريخ انتهاء':$('f-due').value&&$('f-start').value>$('f-due').value?'تاريخ الانتهاء لازم يكون بعد البداية':'');
 for(const k of['due','start','mode','rep'])$('f-'+k).addEventListener('input',okDue);
 function openForm(t){if(!ready)return;editing=t?.id||null;$('dt').textContent=t?'تعديل المهمة':'مهمة جديدة';for(const k of F)$('f-'+k).value=t?toField(t,k):{pri:2,size:2,mode:'days',start:iso(day0())}[k]||'';if(t&&!t.start){const a=iso(new Date(t.at||Date.now()));$('f-start').value=t.due&&t.due<a?t.due:a}wkUI();$('more').open=!!t&&!!(t.time||t.rep||t.off.length||t.size!==2||t.memo);$('del').hidden=!t;okDue();$('dlg').showModal();$('f-title').focus()}
 $('add').onclick=()=>openForm();$('cancel').onclick=()=>$('dlg').close();
